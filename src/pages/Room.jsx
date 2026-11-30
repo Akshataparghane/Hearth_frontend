@@ -10,6 +10,8 @@ import { knownName } from '../names';
 import { useRoomSession } from '../hooks/useRoomSession';
 import { kindLabel, readableText } from '../media';
 
+const CALL_EMOJIS = ['❤️', '😂', '😮', '👏', '🔥'];
+
 function usableMedia(media) {
   if (!media || media.kind === 'none' || !media.url) return null;
   return media;
@@ -317,6 +319,20 @@ export function Room() {
 
         <section className="chat">
           <h2>Chat</h2>
+          {callOnly ? (
+            <div className="react-bar call-reacts">
+              {CALL_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  className="ghost tiny"
+                  type="button"
+                  onClick={() => session.socketRef.current?.emit('react', { emoji })}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="chat-log" ref={logRef}>
             {messages.length === 0 ? <p className="hint">{callOnly ? 'Say hello.' : 'Say what you are about to watch.'}</p> : null}
             {messages.map((message) => (

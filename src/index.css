@@ -969,7 +969,7 @@ html.capture-blank canvas { opacity: 0 !important; }
 html.keyboard-open .theater:not(.call-mode) .room-bar,
 html.keyboard-open .theater:not(.call-mode) .stage,
 html.keyboard-open .theater:not(.call-mode) .call-stage,
-html.keyboard-open .sidebar > section:first-child {
+html.keyboard-open .sidebar > section:not(.chat) {
   display: none;
 }
 
@@ -986,7 +986,12 @@ html.keyboard-open .sidebar > section:first-child {
     height: auto;
     padding: 0;
     z-index: 1;
+    contain: none;
+    overflow: visible;
   }
+  .theater.call-mode .call-stage .react-bar { display: none; }
+  .theater.call-mode .tile,
+  .theater.call-mode .tile video { pointer-events: none; }
   .theater.call-mode .call-grid {
     height: 100%;
     max-height: none;
@@ -1011,12 +1016,26 @@ html.keyboard-open .sidebar > section:first-child {
     border-radius: 16px;
     border: 2px solid rgba(255, 250, 244, 0.8);
   }
-  .theater.call-mode .react-bar {
-    position: absolute;
-    top: 72px;
-    left: 12px;
+  .theater.call-mode .reaction-layer {
+    grid-area: 1 / 1;
+    inset: 0;
     z-index: 4;
-    width: auto;
+  }
+  .theater.call-mode .call-reacts {
+    position: relative;
+    z-index: 7;
+    justify-content: center;
+    flex: none;
+    pointer-events: auto;
+    margin-bottom: 6px;
+  }
+  .theater.call-mode .call-reacts button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(7, 6, 5, 0.55);
+    pointer-events: auto;
   }
   .theater.call-mode .room-bar,
   .theater.call-mode .sidebar,
@@ -1048,9 +1067,16 @@ html.keyboard-open .sidebar > section:first-child {
   .theater.call-mode .sidebar {
     bottom: 64px;
     padding: 0 12px;
-    max-height: 34%;
+    max-height: 42%;
+    overflow: visible;
+    pointer-events: none;
   }
-  .theater.call-mode .chat { background: transparent; min-height: 0; }
+  .theater.call-mode .chat,
+  .theater.call-mode .composer,
+  .theater.call-mode .call-reacts,
+  .theater.call-mode .callbar,
+  .theater.call-mode .room-bar { pointer-events: auto; }
+  .theater.call-mode .chat { background: transparent; min-height: 0; justify-content: flex-end; }
   .theater.call-mode .chat h2 { display: none; }
   .theater.call-mode .chat-log {
     max-height: 18vh;
@@ -1060,6 +1086,13 @@ html.keyboard-open .sidebar > section:first-child {
   }
   .theater.call-mode .bubble,
   .theater.call-mode .hint { color: #fffaf4; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
+  .theater.call-mode .bubble {
+    width: fit-content;
+    max-width: 92%;
+    padding: 4px 8px;
+    border-radius: 12px;
+    background: rgba(7, 6, 5, 0.5);
+  }
   .theater.call-mode .composer {
     background: transparent;
     padding: 8px 0;
