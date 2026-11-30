@@ -388,7 +388,7 @@ export function Room() {
             {session.videoOn ? 'Camera on' : 'Camera off'}
           </button>
           {callOnly ? null : (
-            <button className="ghost" type="button" onClick={session.toggleScreen}>
+            <button className="ghost share-control" type="button" onClick={session.toggleScreen}>
               {session.sharing ? 'Stop sharing' : 'Share screen'}
             </button>
           )}

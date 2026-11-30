@@ -72,6 +72,7 @@ export function WatchStage({
   onReact
 }) {
   const [draft, setDraft] = useState('');
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const fileRef = useRef(null);
   const mountRef = useRef(null);
@@ -258,37 +259,48 @@ export function WatchStage({
         )}
       </div>
 
-      <form
-        className="link-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (draft.trim()) onSubmitLink(draft.trim());
-        }}
+      <button
+        className="stage-tools-toggle"
+        type="button"
+        aria-expanded={toolsOpen}
+        aria-label={toolsOpen ? 'Close watch tools' : 'Open watch tools'}
+        onClick={() => setToolsOpen((open) => !open)}
       >
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="YouTube, video file, Netflix, Prime…"
-          aria-label="Link to watch"
-        />
-        <button className="primary" type="submit">
-          Put it on
-        </button>
-        <button className="ghost" type="button" onClick={onCue}>
-          Cue in 3
-        </button>
-        <button className="ghost" type="button" onClick={onShare}>
-          {youAreSharing ? 'Stop sharing' : 'Share screen'}
-        </button>
-      </form>
-      <div className="react-bar">
-        {REACTIONS.map((emoji) => (
-          <button key={emoji} className="ghost tiny" type="button" onClick={() => onReact?.(emoji)}>
-            {emoji}
+        {toolsOpen ? 'Close' : 'Tools'}
+      </button>
+      <div className={toolsOpen ? 'stage-tools open' : 'stage-tools'}>
+        <form
+          className="link-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft.trim()) onSubmitLink(draft.trim());
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="YouTube, video file, Netflix, Prime…"
+            aria-label="Link to watch"
+          />
+          <button className="primary" type="submit">
+            Put it on
           </button>
-        ))}
+          <button className="ghost" type="button" onClick={onCue}>
+            Cue in 3
+          </button>
+          <button className="ghost" type="button" onClick={onShare}>
+            {youAreSharing ? 'Stop sharing' : 'Share screen'}
+          </button>
+        </form>
+        <div className="react-bar">
+          {REACTIONS.map((emoji) => (
+            <button key={emoji} className="ghost tiny" type="button" onClick={() => onReact?.(emoji)}>
+              {emoji}
+            </button>
+          ))}
+        </div>
+        {linkError ? <p className="form-error">{linkError}</p> : null}
       </div>
-      {linkError ? <p className="form-error">{linkError}</p> : null}
     </section>
   );
 }
