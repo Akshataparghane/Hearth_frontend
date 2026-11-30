@@ -52,6 +52,11 @@ export function Layout() {
       document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
       document.documentElement.style.setProperty('--app-offset', `${Math.round(offset)}px`);
       document.documentElement.classList.toggle('keyboard-open', keyboard);
+      if (keyboard) {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+      }
     };
     apply();
     window.visualViewport?.addEventListener('resize', apply);

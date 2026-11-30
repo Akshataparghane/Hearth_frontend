@@ -751,8 +751,15 @@ html.capture-blank canvas { opacity: 0 !important; }
 .chat { display: flex; flex-direction: column; min-height: 280px; flex: 1; }
 .chat-log { flex: 1; min-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 0; }
 .bubble { display: flex; flex-direction: column; gap: 2px; }
-.composer, .add-seat, .join-code, .link-form { display: flex; gap: 8px; }
-.composer input, .add-seat select, .join-code input, .link-form input { flex: 1; width: auto; min-width: 0; }
+.composer, .add-seat, .join-code, .link-form { display: flex; gap: 8px; align-items: flex-end; }
+.composer input, .composer textarea, .add-seat select, .join-code input, .link-form input { flex: 1; width: auto; min-width: 0; }
+.composer textarea {
+  resize: none;
+  min-height: 44px;
+  max-height: 88px;
+  line-height: 1.3;
+  field-sizing: content;
+}
 .call-stage { min-height: 0; position: relative; z-index: 1; }
 .call-grid {
   position: relative;
@@ -806,7 +813,7 @@ html.capture-blank canvas { opacity: 0 !important; }
   .room-actions { flex-direction: row; flex-wrap: wrap; width: 100%; }
   .room-actions button { min-height: 40px; flex: 1; min-width: 0; }
   .join-code, .composer, .add-seat, .link-form { width: 100%; }
-  .join-code input, .composer input, .link-form input, .add-seat select { min-width: 0; }
+  .join-code input, .composer input, .composer textarea, .link-form input, .add-seat select { min-width: 0; }
   .link-form button, .composer button { min-height: 44px; flex: none; }
   .main-slot:has(.theater) { overflow: hidden; }
   .theater {
@@ -980,8 +987,32 @@ html.keyboard-open .theater.call-mode .call-reacts,
 html.keyboard-open .theater.call-mode .callbar {
   display: none;
 }
+html.keyboard-open .theater.call-mode .sidebar {
+  max-height: none;
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+html.keyboard-open .theater.call-mode .chat {
+  min-height: 0;
+  flex: none;
+  width: 100%;
+}
 html.keyboard-open .theater.call-mode .chat-log {
-  max-height: 28vh;
+  flex: none;
+  min-height: 0;
+  max-height: 4.5rem;
+  overflow: hidden;
+  gap: 4px;
+  padding: 0;
+}
+html.keyboard-open .theater.call-mode .chat-log .bubble:not(:nth-last-child(-n+2)),
+html.keyboard-open .theater.call-mode .chat-log .hint {
+  display: none;
+}
+html.keyboard-open .theater.call-mode .composer {
+  flex: none;
+  padding: 4px 0 2px;
+  background: transparent;
 }
 
 @media (max-width: 900px) {
@@ -1082,8 +1113,8 @@ html.keyboard-open .theater.call-mode .chat-log {
     position: relative;
     bottom: auto;
     padding: 0 12px;
-    max-height: 42%;
-    overflow: visible;
+    max-height: 36%;
+    overflow: hidden;
     pointer-events: none;
     flex: none;
     width: 100%;
@@ -1093,13 +1124,23 @@ html.keyboard-open .theater.call-mode .chat-log {
   .theater.call-mode .call-reacts,
   .theater.call-mode .callbar,
   .theater.call-mode .room-bar { pointer-events: auto; }
-  .theater.call-mode .chat { background: transparent; min-height: 0; justify-content: flex-end; }
+  .theater.call-mode .chat {
+    background: transparent;
+    min-height: 0;
+    flex: none;
+    width: 100%;
+    justify-content: flex-end;
+  }
   .theater.call-mode .chat h2 { display: none; }
   .theater.call-mode .chat-log {
-    max-height: 18vh;
+    flex: none;
+    min-height: 0;
+    max-height: 7.5rem;
+    overflow: auto;
     background: transparent;
     color: #fffaf4;
     padding: 0;
+    gap: 6px;
   }
   .theater.call-mode .bubble,
   .theater.call-mode .hint { color: #fffaf4; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
@@ -1113,15 +1154,17 @@ html.keyboard-open .theater.call-mode .chat-log {
   .theater.call-mode .composer {
     background: transparent;
     padding: 8px 0;
+    flex: none;
   }
-  .theater.call-mode .composer input[type="text"] {
+  .theater.call-mode .composer textarea {
     border: 1px solid rgba(255, 250, 244, 0.35);
     border-radius: 14px;
     background: #fffaf4;
     color: #1c1613;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    padding: 12px 14px;
   }
-  .theater.call-mode .composer input[type="text"]::placeholder {
+  .theater.call-mode .composer textarea::placeholder {
     color: #8a7264;
   }
   .theater.call-mode .callbar {

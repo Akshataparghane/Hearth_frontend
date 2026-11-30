@@ -369,14 +369,33 @@ export function Room() {
               </p>
             ))}
           </div>
-          <form className="composer" onSubmit={sendChat}>
-            <input
-              type="text"
+          <form className="composer" onSubmit={sendChat} autoComplete="off">
+            <textarea
+              name="hearth_room_chat"
+              rows={1}
               inputMode="text"
               autoComplete="off"
               autoCorrect="on"
+              autoCapitalize="sentences"
+              spellCheck
+              data-form-type="other"
+              data-1p-ignore="true"
+              data-lpignore="true"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
+              onFocus={(event) => {
+                const field = event.currentTarget;
+                window.setTimeout(() => {
+                  window.scrollTo(0, 0);
+                  field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }, 50);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  sendChat(event);
+                }
+              }}
               placeholder="Message the room"
               maxLength={500}
               aria-label="Message"
