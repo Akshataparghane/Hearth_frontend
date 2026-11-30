@@ -717,6 +717,7 @@ html.capture-blank canvas { opacity: 0 !important; }
 .react-bar { display: flex; gap: 8px; }
 .stage-tools-toggle { display: none; }
 .stage-tools { display: contents; }
+.people-toggle { display: none; }
 .link-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 @keyframes float-up {
   from { transform: translate(-50%, 0); opacity: 1; }
@@ -979,6 +980,9 @@ html.keyboard-open .sidebar > section:not(.chat) {
   .shell:has(.call-mode) .topbar { display: none; }
   .theater.call-mode {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     height: 100%;
     background: #070605;
   }
@@ -1067,11 +1071,14 @@ html.keyboard-open .sidebar > section:not(.chat) {
     min-height: 36px;
   }
   .theater.call-mode .sidebar {
-    bottom: 64px;
+    position: relative;
+    bottom: auto;
     padding: 0 12px;
     max-height: 42%;
     overflow: visible;
     pointer-events: none;
+    flex: none;
+    width: 100%;
   }
   .theater.call-mode .chat,
   .theater.call-mode .composer,
@@ -1105,7 +1112,10 @@ html.keyboard-open .sidebar > section:not(.chat) {
     background: rgba(255, 250, 244, 0.94);
   }
   .theater.call-mode .callbar {
-    bottom: 0;
+    position: relative;
+    bottom: auto;
+    flex: none;
+    width: 100%;
     padding: 0 12px max(12px, env(safe-area-inset-bottom));
   }
   .theater.call-mode .controls .ghost {
@@ -1118,10 +1128,12 @@ html.keyboard-open .callbar { padding-top: 6px; padding-bottom: 6px; }
 html.keyboard-open .controls .ghost { min-height: 40px; }
 
 @media (max-width: 900px) {
+  .shell:has(.theater:not(.call-mode)) .topbar { display: none; }
   .theater:not(.call-mode) {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(84px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto 96px;
+    grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
   }
   .theater:not(.call-mode) .room-bar {
@@ -1166,19 +1178,64 @@ html.keyboard-open .controls .ghost { min-height: 40px; }
     height: 96px;
   }
   .theater:not(.call-mode) .controls {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    width: 100%;
-    padding: 0 12px 8px;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 8px;
+    z-index: 7;
+    width: auto;
+    padding: 0;
   }
   .theater:not(.call-mode) .share-control { display: none; }
   .theater:not(.call-mode) .sidebar {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    max-height: none;
+    position: absolute;
+    left: 8px;
+    width: calc(75% - 16px);
+    bottom: 60px;
+    max-height: 32%;
     min-height: 0;
-    border-top: 1px solid var(--line);
+    z-index: 6;
+    border: 0;
+    background: transparent;
+    overflow: auto;
   }
+  .theater:not(.call-mode) .people-toggle {
+    display: inline-flex;
+    position: absolute;
+    left: 12px;
+    bottom: 64px;
+    z-index: 8;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    background: rgba(7, 6, 5, 0.78);
+    color: #fffaf4;
+    font-weight: 640;
+  }
+  .theater:not(.call-mode) .seats-panel { display: none; }
+  .theater:not(.call-mode) .seats-panel.open {
+    display: grid;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 112px;
+    z-index: 9;
+    width: auto;
+    max-height: 46%;
+    overflow: auto;
+    padding: 12px;
+    border-radius: 16px;
+    background: #fffaf4;
+    box-shadow: var(--shadow);
+  }
+  .theater:not(.call-mode) .seats-panel.open .people-list.compact {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .theater:not(.call-mode) .seats-panel.open .person { width: auto; }
+  .theater:not(.call-mode) .seats-panel.open .person strong,
+  .theater:not(.call-mode) .seats-panel.open .person p { white-space: normal; }
+  html[data-theme="dark"] .theater:not(.call-mode) .seats-panel.open { background: #1c1613; }
   .theater:not(.call-mode) .stage-tools-toggle {
     display: grid;
     place-items: center;

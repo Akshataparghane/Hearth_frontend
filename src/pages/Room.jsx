@@ -38,6 +38,7 @@ export function Room() {
   const [copied, setCopied] = useState(false);
   const [sharerId, setSharerId] = useState('');
   const [reactions, setReactions] = useState([]);
+  const [peopleOpen, setPeopleOpen] = useState(false);
 
   handlersRef.current = {
     onState: (state) => {
@@ -80,6 +81,22 @@ export function Room() {
   };
 
   const session = useRoomSession(id, token, handlersRef);
+
+  const watchOnPhone = Boolean(room && room.kind !== 'call');
+  useEffect(() => {
+    if (!watchOnPhone || !window.matchMedia('(max-width: 900px)').matches) return undefined;
+    const turn = () => {
+      const lock = () => screen.orientation?.lock?.('landscape')?.catch(() => {});
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().then(lock).catch(lock);
+      } else lock();
+    };
+    turn();
+    return () => {
+      screen.orientation?.unlock?.();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [watchOnPhone]);
 
   useEffect(() => {
     const cover = document.createElement('div');
@@ -280,9 +297,19 @@ export function Room() {
         />
       )}
 
+      {!callOnly ? (
+        <button
+          className="people-toggle"
+          type="button"
+          aria-expanded={peopleOpen}
+          onClick={() => setPeopleOpen((open) => !open)}
+        >
+          {peopleOpen ? 'Hide people' : 'People'}
+        </button>
+      ) : null}
       <aside className="sidebar">
         {callOnly ? null : (
-        <section>
+        <section className={peopleOpen ? 'seats-panel open' : 'seats-panel'}>
           <h2>Seats</h2>
           <ul className="people-list compact">
             {room.members.map((member) => (
