@@ -483,7 +483,7 @@ export function Chats() {
                   <span>
                     <strong>{shownName(chat.person, user)}</strong>
                     <em>
-                      {typing[chat.id] ? 'typing' : chat.lastText || 'Say hello'}
+                      <span className="preview">{typing[chat.id] ? 'typing' : chat.lastText || 'Say hello'}</span>
                       {chat.lastMine ? (
                         <span className={chat.lastRead ? 'ticks read' : 'ticks'} aria-label={chat.lastRead ? 'Seen' : 'Sent'}>
                           {chat.lastRead ? '✓✓' : '✓'}

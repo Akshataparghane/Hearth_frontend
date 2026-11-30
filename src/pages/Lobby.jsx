@@ -204,28 +204,22 @@ export function Lobby() {
                   <RoomCard key={room.id} room={room} onDelete={removeRoom} />
                 ))}
               </div>
-              <button className="ghost" type="button" onClick={() => setHistoryOpen(true)}>
-                Show history
+              <button className="ghost" type="button" onClick={() => setHistoryOpen((open) => !open)}>
+                {historyOpen ? 'Hide history' : 'Show history'}
               </button>
+              {historyOpen ? (
+                <div className="history-list">
+                  {rooms.filter((room) => room.kind === 'call').length === 0 ? (
+                    <p className="hint">No calls yet.</p>
+                  ) : rooms.filter((room) => room.kind === 'call').map((room) => (
+                    <RoomCard key={room.id} room={room} onDelete={removeRoom} />
+                  ))}
+                </div>
+              ) : null}
             </>
           )}
         </section>
       </div>
-      {historyOpen ? (
-        <div className="story-pop" role="dialog" aria-label="Room history">
-          <div className="history-sheet">
-            <header className="board-head">
-              <h2>History</h2>
-              <button className="ghost tiny" type="button" onClick={() => setHistoryOpen(false)}>Close</button>
-            </header>
-            <div className="history-grid">
-              {rooms.map((room) => (
-                <RoomCard key={room.id} room={room} onDelete={removeRoom} />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
