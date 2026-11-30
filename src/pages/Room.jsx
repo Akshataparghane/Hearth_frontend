@@ -228,7 +228,7 @@ export function Room() {
   });
 
   return (
-    <div className="theater">
+    <div className={callOnly ? 'theater call-mode' : 'theater'}>
       <header className="room-bar">
         <div>
           <p className="eyebrow">{kindLabel(room.kind)}</p>
@@ -279,6 +279,7 @@ export function Room() {
       )}
 
       <aside className="sidebar">
+        {callOnly ? null : (
         <section>
           <h2>Seats</h2>
           <ul className="people-list compact">
@@ -312,6 +313,7 @@ export function Room() {
             </form>
           )}
         </section>
+        )}
 
         <section className="chat">
           <h2>Chat</h2>

@@ -45,15 +45,23 @@ export function Layout() {
 
   useEffect(() => {
     const apply = () => {
-      const height = window.visualViewport?.height || window.innerHeight;
+      const viewport = window.visualViewport;
+      const height = viewport?.height || window.innerHeight;
+      const offset = viewport?.offsetTop || 0;
+      const keyboard = Boolean(viewport && window.innerHeight - viewport.height > 140);
       document.documentElement.style.setProperty('--app-height', `${Math.round(height)}px`);
+      document.documentElement.style.setProperty('--app-offset', `${Math.round(offset)}px`);
+      document.documentElement.classList.toggle('keyboard-open', keyboard);
     };
     apply();
     window.visualViewport?.addEventListener('resize', apply);
+    window.visualViewport?.addEventListener('scroll', apply);
     window.addEventListener('resize', apply);
     return () => {
       window.visualViewport?.removeEventListener('resize', apply);
+      window.visualViewport?.removeEventListener('scroll', apply);
       window.removeEventListener('resize', apply);
+      document.documentElement.classList.remove('keyboard-open');
     };
   }, []);
 
