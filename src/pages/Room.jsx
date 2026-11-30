@@ -371,6 +371,10 @@ export function Room() {
           </div>
           <form className="composer" onSubmit={sendChat}>
             <input
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              autoCorrect="on"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Message the room"

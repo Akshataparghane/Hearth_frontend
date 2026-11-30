@@ -975,6 +975,14 @@ html.keyboard-open .theater:not(.call-mode) .call-stage,
 html.keyboard-open .sidebar > section:not(.chat) {
   display: none;
 }
+html.keyboard-open .theater.call-mode .room-bar,
+html.keyboard-open .theater.call-mode .call-reacts,
+html.keyboard-open .theater.call-mode .callbar {
+  display: none;
+}
+html.keyboard-open .theater.call-mode .chat-log {
+  max-height: 28vh;
+}
 
 @media (max-width: 900px) {
   .shell:has(.call-mode) .topbar { display: none; }
@@ -1106,10 +1114,15 @@ html.keyboard-open .sidebar > section:not(.chat) {
     background: transparent;
     padding: 8px 0;
   }
-  .theater.call-mode .composer input {
-    border: 0;
-    border-radius: 999px;
-    background: rgba(255, 250, 244, 0.94);
+  .theater.call-mode .composer input[type="text"] {
+    border: 1px solid rgba(255, 250, 244, 0.35);
+    border-radius: 14px;
+    background: #fffaf4;
+    color: #1c1613;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .theater.call-mode .composer input[type="text"]::placeholder {
+    color: #8a7264;
   }
   .theater.call-mode .callbar {
     position: relative;
