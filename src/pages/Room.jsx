@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar';
 import { VideoTile } from '../components/VideoTile';
 import { WatchStage } from '../components/WatchStage';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 import { useRoomSession } from '../hooks/useRoomSession';
 import { kindLabel, readableText } from '../media';
 
@@ -211,7 +212,7 @@ export function Room() {
   const onlineIds = new Set(online.map((item) => item.user?.id));
   const remoteShare = session.remotes.find((remote) => remote.socketId === sharerId);
   const sharedStream = session.sharing ? null : remoteShare?.stream || null;
-  const sharedLabel = remoteShare ? `${remoteShare.user?.name || 'Someone'} is sharing` : '';
+  const sharedLabel = remoteShare ? `${knownName(user, remoteShare.user) || remoteShare.user?.name || 'Someone'} is sharing` : '';
   const seated = new Set(room.members.map((member) => member.id));
   const available = friends.filter((friend) => !seated.has(friend.id));
   const callOnly = room.kind === 'call';
@@ -283,17 +284,14 @@ export function Room() {
           <ul className="people-list compact">
             {room.members.map((member) => (
               <li key={member.id} className="person">
-                <Avatar name={member.name} color={member.color} avatar={member.avatar} size="sm" live={onlineIds.has(member.id)} />
+                <Avatar name={knownName(user, member) || member.name} color={member.color} avatar={member.avatar} size="sm" live={onlineIds.has(member.id)} />
                 <div>
                   <strong>
-                    {member.name}
+                    {knownName(user, member) || member.name}
                     {member.id === user.id ? ' · you' : ''}
                     {member.id === room.hostId ? ' · host' : ''}
                   </strong>
-                  <p>
-                    {member.personalId ? `@${member.personalId} · ` : ''}
-                    {onlineIds.has(member.id) ? 'In the room' : 'Away'}
-                  </p>
+                  <p>{onlineIds.has(member.id) ? 'In the room' : 'Away'}</p>
                 </div>
               </li>
             ))}
@@ -304,7 +302,7 @@ export function Room() {
                 <option value="">Add a friend</option>
                 {available.map((friend) => (
                   <option key={friend.id} value={friend.id}>
-                    {friend.name}
+                    {knownName(user, friend) || friend.name}
                   </option>
                 ))}
               </select>
@@ -321,7 +319,7 @@ export function Room() {
             {messages.length === 0 ? <p className="hint">{callOnly ? 'Say hello.' : 'Say what you are about to watch.'}</p> : null}
             {messages.map((message) => (
               <p key={message.id} className="bubble">
-                <strong style={{ color: readableText(message.sender?.color) }}>{message.sender?.name || 'Someone'}</strong>
+                <strong style={{ color: readableText(message.sender?.color) }}>{knownName(user, message.sender) || message.sender?.name || 'Someone'}</strong>
                 {message.text}
               </p>
             ))}
@@ -357,7 +355,7 @@ export function Room() {
               <VideoTile
                 key={remote.socketId}
                 stream={remote.stream}
-                name={remote.user?.name || 'Guest'}
+                name={knownName(user, remote.user) || remote.user?.name || 'Guest'}
                 color={remote.user?.color || '#8c8174'}
                 avatar={picture(remote.user?.id)}
               />

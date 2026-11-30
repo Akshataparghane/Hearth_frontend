@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 
 function photoData(file) {
   return new Promise((resolve, reject) => {
@@ -183,7 +184,7 @@ export function Profile() {
                       savePrivacy('selected', next);
                     }}
                   />
-                  {friend.name}
+                  {knownName(user, friend) || friend.name}
                 </label>
               );
             })}

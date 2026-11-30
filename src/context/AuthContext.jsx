@@ -54,6 +54,9 @@ export function AuthProvider({ children }) {
         const data = await api('/api/auth/style', { method: 'POST', token, body });
         setUser(data.user);
         return data.user;
+      },
+      rememberNicknames(nicknames) {
+        setUser((current) => (current ? { ...current, nicknames } : current));
       }
     };
   }, [token, user, ready]);

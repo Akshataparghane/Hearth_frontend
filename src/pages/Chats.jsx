@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, mediaUrl, shrinkImage, uploadMedia } from '../api';
 import { chatColors, wallpaperClass, wallpapers } from '../chatStyle';
@@ -8,6 +8,7 @@ import { Sticker, stickerIds, stickerLabel } from '../components/Sticker';
 import { Stories } from '../components/Stories';
 import { useNotices } from '../components/Notices';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 import { playSend } from '../sounds';
 
 function linePreview(item) {
@@ -18,23 +19,35 @@ function linePreview(item) {
   return item.text || item.lastText || '';
 }
 
-function shownName(person) {
-  return person?.alias || person?.name || 'Friend';
+function shownName(person, user) {
+  return knownName(user, person) || 'Friend';
 }
 
-function clock(value) {
+function dayLabel(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function sameDay(left, right) {
+  const a = new Date(left);
+  const b = new Date(right);
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function clock(value, timeOnly = false) {
   if (!value) return '';
   const date = new Date(value);
   const now = new Date();
-  const sameDay = date.toDateString() === now.toDateString();
-  if (sameDay) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const today = date.toDateString() === now.toDateString();
+  if (today || timeOnly) return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
 export function Chats() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { token, user } = useAuth();
+  const { token, user, rememberNicknames } = useAuth();
   const { lastDirect, lastRead, lastRemoved, clearUnreadChats, armCall, setTyping, typing, presenceOf } = useNotices();
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -54,6 +67,12 @@ export function Chats() {
   const [forwarding, setForwarding] = useState(null);
   const logRef = useRef(null);
   const typingTimer = useRef(null);
+  const stickBottom = useRef(true);
+  const hasMore = useRef(false);
+  const loadingOlder = useRef(false);
+  const keepHeight = useRef(0);
+  const oldestId = useRef('');
+  const swipe = useRef(null);
 
   async function loadList() {
     const data = await api('/api/chats', { token });
@@ -83,6 +102,8 @@ export function Chats() {
     api(`/api/chats/${id}/messages`, { token })
       .then((data) => {
         if (gone) return;
+        stickBottom.current = true;
+        hasMore.current = Boolean(data.hasMore);
         setPerson(data.chat.person);
         setMessages(data.messages);
         api(`/api/chats/${id}/read`, { method: 'POST', token }).catch(() => {});
@@ -100,7 +121,13 @@ export function Chats() {
     setChats((current) => {
       const next = current.map((chat) =>
         chat.id === lastDirect.chatId
-          ? { ...chat, lastText: linePreview(lastDirect), lastAt: lastDirect.createdAt }
+          ? {
+              ...chat,
+              lastText: linePreview(lastDirect),
+              lastAt: lastDirect.createdAt,
+              lastMine: String(lastDirect.sender?.id) === String(user.id),
+              lastRead: String(lastDirect.sender?.id) === String(user.id) ? false : chat.lastRead
+            }
           : chat
       );
       next.sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
@@ -121,7 +148,11 @@ export function Chats() {
   }, [lastDirect, id, token, user.id]);
 
   useEffect(() => {
-    if (!lastRead || lastRead.chatId !== id) return;
+    if (!lastRead?.chatId) return;
+    if (lastRead.lastRead) {
+      setChats((current) => current.map((chat) => (chat.id === lastRead.chatId && chat.lastMine ? { ...chat, lastRead: true } : chat)));
+    }
+    if (lastRead.chatId !== id) return;
     const ids = new Set(lastRead.ids || []);
     setMessages((current) => current.map((item) => (ids.has(item.id) ? { ...item, read: true } : item)));
   }, [lastRead, id]);
@@ -129,7 +160,15 @@ export function Chats() {
   useEffect(() => {
     if (!lastRemoved?.messageId) return;
     setChats((current) => current.map((chat) => (
-      chat.id === lastRemoved.chatId ? { ...chat, lastText: lastRemoved.lastText || '', lastAt: lastRemoved.lastAt } : chat
+      chat.id === lastRemoved.chatId
+        ? {
+            ...chat,
+            lastText: lastRemoved.lastText || '',
+            lastAt: lastRemoved.lastAt,
+            lastMine: lastRemoved.lastFrom === user.id,
+            lastRead: Boolean(lastRemoved.lastRead)
+          }
+        : chat
     )));
     if (lastRemoved.chatId === id) {
       setMessages((current) => current.filter((item) => item.id !== lastRemoved.messageId));
@@ -138,15 +177,54 @@ export function Chats() {
 
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
+    if (!log) return;
+    if (stickBottom.current) log.scrollTop = log.scrollHeight;
+    else if (keepHeight.current) {
+      log.scrollTop = log.scrollHeight - keepHeight.current;
+      keepHeight.current = 0;
+    }
   }, [messages, id]);
+
+  oldestId.current = messages[0]?.id || '';
+
+  async function loadOlder() {
+    if (!id || loadingOlder.current || !hasMore.current || !oldestId.current) return;
+    loadingOlder.current = true;
+    stickBottom.current = false;
+    const log = logRef.current;
+    keepHeight.current = log ? log.scrollHeight : 0;
+    try {
+      const data = await api(`/api/chats/${id}/messages?before=${oldestId.current}&limit=40`, { token });
+      hasMore.current = Boolean(data.hasMore);
+      setMessages((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...data.messages.filter((item) => !seen.has(item.id)), ...current];
+      });
+    } catch (err) {
+      setError(err.message);
+      keepHeight.current = 0;
+    } finally {
+      loadingOlder.current = false;
+    }
+  }
+
+  function onLogScroll() {
+    const log = logRef.current;
+    if (!log) return;
+    stickBottom.current = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    if (log.scrollTop < 48) loadOlder();
+  }
 
   function remember(message) {
     playSend();
     setMessages((current) => (current.some((item) => item.id === message.id) ? current : [...current, message]));
     setChats((current) =>
       current
-        .map((chat) => (chat.id === id ? { ...chat, lastText: linePreview(message), lastAt: message.createdAt } : chat))
+        .map((chat) => (
+          chat.id === id
+            ? { ...chat, lastText: linePreview(message), lastAt: message.createdAt, lastMine: true, lastRead: false }
+            : chat
+        ))
         .sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt))
     );
   }
@@ -196,6 +274,32 @@ export function Chats() {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  function beginReply(message) {
+    setReplying({ id: message.id, name: shownName(message.sender, user), text: quoteOf(message) });
+    setActionsFor('');
+  }
+
+  function onTouchStart(event, message) {
+    const touch = event.changedTouches?.[0];
+    if (!touch) return;
+    swipe.current = { x: touch.clientX, y: touch.clientY, message };
+  }
+
+  function onTouchEnd(event) {
+    const start = swipe.current;
+    swipe.current = null;
+    const touch = event.changedTouches?.[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (dx < -56 && Math.abs(dx) > Math.abs(dy)) beginReply(start.message);
+  }
+
+  function onDoubleTap(message) {
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    beginReply(message);
   }
 
   function quoteOf(message) {
@@ -280,7 +384,12 @@ export function Chats() {
     try {
       const data = await api(`/api/chats/${id}`, { method: 'PATCH', token, body: { alias: aliasDraft } });
       setPerson(data.chat.person);
-      setChats((list) => list.map((chat) => (chat.id === id ? data.chat : chat)));
+      setChats((list) => list.map((chat) => (
+        chat.person?.id === data.chat.person?.id
+          ? { ...chat, person: { ...chat.person, ...data.chat.person } }
+          : chat
+      )));
+      if (data.nicknames) rememberNicknames(data.nicknames);
       setNaming(false);
       setMenuOpen(false);
     } catch (err) {
@@ -366,14 +475,21 @@ export function Chats() {
               <li key={chat.id}>
                 <Link to={`/chats/${chat.id}`} className={chat.id === id ? 'chat-row on' : 'chat-row'}>
                   <Avatar
-                    name={chat.person.name}
+                    name={shownName(chat.person, user)}
                     color={chat.person.color}
                     avatar={chat.person.avatar}
                     status={presenceOf(chat.person.id, chat.person.online)}
                   />
                   <span>
-                    <strong>{shownName(chat.person)}</strong>
-                    <em>{typing[chat.id] ? 'typing' : chat.lastText || 'Say hello'}</em>
+                    <strong>{shownName(chat.person, user)}</strong>
+                    <em>
+                      {typing[chat.id] ? 'typing' : chat.lastText || 'Say hello'}
+                      {chat.lastMine ? (
+                        <span className={chat.lastRead ? 'ticks read' : 'ticks'} aria-label={chat.lastRead ? 'Seen' : 'Sent'}>
+                          {chat.lastRead ? '✓✓' : '✓'}
+                        </span>
+                      ) : null}
+                    </em>
                   </span>
                   <time>{clock(chat.lastAt)}</time>
                 </Link>
@@ -414,14 +530,14 @@ export function Chats() {
               {person ? (
                 <div className="thread-person">
                   <Avatar
-                    name={person.name}
+                    name={shownName(person, user)}
                     color={person.color}
                     avatar={person.avatar}
                     status={presenceOf(person.id, person.online)}
                   />
                   <div>
-                    <strong>{shownName(person)}</strong>
-                    <p>{typing[id] ? 'typing' : `@${person.personalId}`}</p>
+                    <strong>{shownName(person, user)}</strong>
+                    {typing[id] ? <p>typing</p> : null}
                   </div>
                 </div>
               ) : (
@@ -469,10 +585,20 @@ export function Chats() {
               className={`thread-log ${wallpaperClass(wall)}`}
               style={{ ...wallStyle, '--bubble': user.chatColor || '#b85a28' }}
               ref={logRef}
+              onScroll={onLogScroll}
             >
               {messages.length === 0 ? <p className="hint">Send the first message.</p> : null}
-              {messages.map((message) => (
-                <div key={message.id} className={message.sender?.id === user.id ? 'dm mine' : 'dm'}>
+              {messages.map((message, index) => (
+                <Fragment key={message.id}>
+                {index === 0 || !sameDay(messages[index - 1].createdAt, message.createdAt) ? (
+                  <p className="day-chip">{dayLabel(message.createdAt)}</p>
+                ) : null}
+                <div
+                  className={message.sender?.id === user.id ? 'dm mine' : 'dm'}
+                  onTouchStart={(event) => onTouchStart(event, message)}
+                  onTouchEnd={onTouchEnd}
+                  onDoubleClick={() => onDoubleTap(message)}
+                >
                   {message.forwarded ? <em className="forwarded">Forwarded</em> : null}
                   {message.reply?.text ? (
                     <span className="quote">
@@ -489,7 +615,7 @@ export function Chats() {
                   {message.kind === 'sticker' ? <Sticker id={message.media} /> : null}
                   {message.kind === 'text' || !message.kind ? message.text : null}
                   <time>
-                    {clock(message.createdAt)}
+                    {clock(message.createdAt, true)}
                     {message.sender?.id === user.id ? (
                       <span className={message.read ? 'ticks read' : 'ticks'} aria-label={message.read ? 'Seen' : 'Sent'}>
                         {message.read ? '✓✓' : '✓'}
@@ -501,12 +627,13 @@ export function Chats() {
                   </button>
                   {actionsFor === message.id ? (
                     <div className="dm-actions">
-                      <button type="button" onClick={() => { setReplying({ id: message.id, name: message.sender?.name || 'Message', text: quoteOf(message) }); setActionsFor(''); }}>Reply</button>
+                      <button type="button" onClick={() => beginReply(message)}>Reply</button>
                       {message.viewOnce ? null : <button type="button" onClick={() => { setForwarding(message); setActionsFor(''); }}>Forward</button>}
                       <button type="button" onClick={() => removeMessage(message)}>Delete</button>
                     </div>
                   ) : null}
                 </div>
+                </Fragment>
               ))}
             </div>
             {stickersOpen ? (
@@ -560,7 +687,7 @@ export function Chats() {
                 {chats.length === 0 ? <p className="hint">No chats yet.</p> : null}
                 {chats.map((chat) => (
                   <button key={chat.id} type="button" onClick={() => forwardTo(chat.id)}>
-                    {shownName(chat.person)}
+                    {shownName(chat.person, user)}
                   </button>
                 ))}
               </div>

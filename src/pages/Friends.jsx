@@ -4,9 +4,10 @@ import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { useNotices } from '../components/Notices';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 
 export function Friends() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const navigate = useNavigate();
   const { notify, revision, presenceOf } = useNotices();
   const [query, setQuery] = useState('');
@@ -94,10 +95,10 @@ export function Friends() {
           <ul className="people-list">
             {results.map((person) => (
               <li key={person.id} className="person">
-                <Avatar name={person.name} color={person.color} avatar={person.avatar} />
+                <Avatar name={knownName(user, person) || person.name} color={person.color} avatar={person.avatar} />
                 <div>
-                  <strong>{person.name}</strong>
-                  <p>@{person.personalId} · {relationCopy(person.relation)}</p>
+                  <strong>{knownName(user, person) || person.name}</strong>
+                  <p>{relationCopy(person.relation)}</p>
                 </div>
                 {person.relation === 'none' && (
                   <button
@@ -107,7 +108,7 @@ export function Friends() {
                     run(
                       '/api/friends/requests',
                       { method: 'POST', body: { userId: person.id } },
-                      `Friend request sent to ${person.name}.`
+                      `Friend request sent to ${knownName(user, person) || person.name}.`
                     )
                   }
                   >
@@ -122,7 +123,7 @@ export function Friends() {
                     run(
                       `/api/friends/requests/${person.requestId}/accept`,
                       { method: 'POST' },
-                      `You and ${person.name} are friends.`
+                      `You and ${knownName(user, person) || person.name} are friends.`
                     )
                   }
                   >
@@ -142,10 +143,10 @@ export function Friends() {
             <ul className="people-list">
               {incoming.map((item) => (
                 <li key={item.id} className="person">
-                  <Avatar name={item.user.name} color={item.user.color} avatar={item.user.avatar} />
+                  <Avatar name={knownName(user, item.user) || item.user.name} color={item.user.color} avatar={item.user.avatar} />
                   <div>
-                    <strong>{item.user.name}</strong>
-                    <p>@{item.user.personalId} · wants to join your circle</p>
+                    <strong>{knownName(user, item.user) || item.user.name}</strong>
+                    <p>Wants to join your circle</p>
                   </div>
                   <div className="row-actions">
                     <button
@@ -155,7 +156,7 @@ export function Friends() {
                       run(
                         `/api/friends/requests/${item.id}/accept`,
                         { method: 'POST' },
-                        `You and ${item.user.name} are friends.`
+                        `You and ${knownName(user, item.user) || item.user.name} are friends.`
                       )
                     }
                     >
@@ -173,10 +174,10 @@ export function Friends() {
               ))}
               {outgoing.map((item) => (
                 <li key={item.id} className="person">
-                  <Avatar name={item.user.name} color={item.user.color} avatar={item.user.avatar} />
+                  <Avatar name={knownName(user, item.user) || item.user.name} color={item.user.color} avatar={item.user.avatar} />
                   <div>
-                    <strong>{item.user.name}</strong>
-                    <p>@{item.user.personalId} · request sent</p>
+                    <strong>{knownName(user, item.user) || item.user.name}</strong>
+                    <p>Request sent</p>
                   </div>
                   <button
                     className="ghost tiny"
@@ -196,10 +197,10 @@ export function Friends() {
             <ul className="people-list">
               {friends.map((friend) => (
                 <li key={friend.id} className="person">
-                  <Avatar name={friend.name} color={friend.color} avatar={friend.avatar} status={presenceOf(friend.id)} />
+                  <Avatar name={knownName(user, friend) || friend.name} color={friend.color} avatar={friend.avatar} status={presenceOf(friend.id)} />
                   <div>
-                    <strong>{friend.name}</strong>
-                    <p>@{friend.personalId}</p>
+                    <strong>{knownName(user, friend) || friend.name}</strong>
+                    <p>Friend</p>
                   </div>
                   <button className="ghost tiny" type="button" onClick={() => openChat(friend.id)}>
                     Message

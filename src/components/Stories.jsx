@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, mediaUrl, shrinkImage, uploadMedia } from '../api';
 import { storyColors } from '../chatStyle';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 import { useNotices } from './Notices';
 import { Avatar } from './Avatar';
 import { playSend } from '../sounds';
@@ -271,9 +272,9 @@ export function Stories() {
         {others.map((group) => (
           <button key={group.user.id} type="button" className="story-face" onClick={() => openGroup(group)}>
             <span className="story-ring">
-              <Avatar name={group.user.name} color={group.user.color} avatar={group.user.avatar} />
+              <Avatar name={knownName(user, group.user) || group.user.name} color={group.user.color} avatar={group.user.avatar} />
             </span>
-            <span>{group.user.name}</span>
+            <span>{knownName(user, group.user) || group.user.name}</span>
           </button>
         ))}
       </div>
@@ -351,7 +352,7 @@ export function Stories() {
       ) : null}
       {error ? <p className="form-error">{error}</p> : null}
       {current ? (
-        <div className="story-view" role="dialog" aria-label={`${currentGroup.user.name} story`}>
+        <div className="story-view" role="dialog" aria-label={`${knownName(user, currentGroup.user) || currentGroup.user.name} story`}>
           <button className="story-hit left" type="button" aria-label="Previous" onClick={() => advance(-1)} />
           <button className="story-hit right" type="button" aria-label="Next" onClick={() => advance(1)} />
           <div className={`story-frame ${currentGroup.mine ? '' : 'has-reply'}`} style={{ background: current.color || '#2a1d17' }}>
@@ -365,8 +366,8 @@ export function Stories() {
             {current.text ? <p className={current.kind === 'text' ? 'story-words' : 'story-caption'}>{current.text}</p> : null}
             <div className="story-top">
               <span className="story-person">
-                <Avatar name={currentGroup.user.name} color={currentGroup.user.color} avatar={currentGroup.user.avatar} size="sm" />
-                <strong>{currentGroup.mine ? 'Your story' : currentGroup.user.name}</strong>
+                <Avatar name={knownName(user, currentGroup.user) || currentGroup.user.name} color={currentGroup.user.color} avatar={currentGroup.user.avatar} size="sm" />
+                <strong>{currentGroup.mine ? 'Your story' : (knownName(user, currentGroup.user) || currentGroup.user.name)}</strong>
               </span>
               {currentGroup.mine ? (
                 <button type="button" className="story-eye" onClick={() => setShowSeen((open) => !open)} aria-label="Who watched this story">
@@ -401,7 +402,7 @@ export function Stories() {
                   <input
                     value={reply}
                     onChange={(event) => setReply(event.target.value)}
-                    placeholder={`Reply to ${currentGroup.user.name}`}
+                    placeholder={`Reply to ${knownName(user, currentGroup.user) || currentGroup.user.name}`}
                     maxLength={300}
                     aria-label="Reply to story"
                   />
@@ -415,8 +416,8 @@ export function Stories() {
             <ul className="seen-list">
               {current.viewers?.length ? current.viewers.map((person) => (
                 <li key={person.id} className="seen-person">
-                  <Avatar name={person.name} color={person.color} avatar={person.avatar} size="sm" />
-                  <span>{person.name}</span>
+                  <Avatar name={knownName(user, person) || person.name} color={person.color} avatar={person.avatar} size="sm" />
+                  <span>{knownName(user, person) || person.name}</span>
                 </li>
               )) : <li>No one has seen this yet.</li>}
             </ul>

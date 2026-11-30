@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { knownName } from '../names';
 import { kindLabel, mediaLabel } from '../media';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
@@ -15,7 +16,7 @@ const kinds = [
 ];
 
 export function Lobby() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const { notify, revision } = useNotices();
   const navigate = useNavigate();
   const [rooms, setRooms] = useState([]);
@@ -156,6 +157,7 @@ export function Lobby() {
               <div className="friend-picks">
                 {friends.map((friend) => {
                   const on = picked.includes(friend.id);
+                  const label = knownName(user, friend) || friend.name;
                   return (
                     <button
                       key={friend.id}
@@ -163,13 +165,13 @@ export function Lobby() {
                       className={on ? 'friend-pick on' : 'friend-pick'}
                       onClick={() => toggleFriend(friend.id)}
                       aria-pressed={on}
-                      aria-label={on ? `Remove ${friend.name}` : `Add ${friend.name}`}
+                      aria-label={on ? `Remove ${label}` : `Add ${label}`}
                     >
                       <span className="friend-face">
-                        <Avatar name={friend.name} color={friend.color} avatar={friend.avatar} />
+                        <Avatar name={label} color={friend.color} avatar={friend.avatar} />
                         {on ? <span className="pick-tick" aria-hidden="true">✓</span> : null}
                       </span>
-                      <span>{friend.name}</span>
+                      <span>{label}</span>
                     </button>
                   );
                 })}
@@ -229,6 +231,7 @@ export function Lobby() {
 }
 
 function RoomCard({ room, onDelete }) {
+  const { user } = useAuth();
   return (
     <article className="room-card">
       <div className="room-card-top">
@@ -238,7 +241,7 @@ function RoomCard({ room, onDelete }) {
       <p>{room.kind === 'call' ? 'Video call' : mediaLabel(room.media)}</p>
       <div className="room-faces">
         {room.members.slice(0, 4).map((member) => (
-          <Avatar key={member.id} name={member.name} color={member.color} avatar={member.avatar} size="sm" />
+          <Avatar key={member.id} name={knownName(user, member) || member.name} color={member.color} avatar={member.avatar} size="sm" />
         ))}
         <span>{room.members.length} {room.members.length === 1 ? 'person' : 'people'}</span>
       </div>
