@@ -189,8 +189,15 @@ export function Lobby() {
 
         <section className="room-board">
           <header className="board-head">
-            <h2>Your rooms</h2>
-            <p>{rooms.length === 0 ? 'None yet' : `${rooms.length} open`}</p>
+            <div>
+              <h2>Your rooms</h2>
+              <p>{rooms.length === 0 ? 'None yet' : `${rooms.length} open`}</p>
+            </div>
+            {rooms.length > 0 ? (
+              <button className="ghost tiny history-toggle" type="button" onClick={() => setHistoryOpen((open) => !open)}>
+                {historyOpen ? 'Hide history' : 'Show history'}
+              </button>
+            ) : null}
           </header>
           {rooms.length === 0 ? (
             <div className="panel empty">
@@ -204,9 +211,6 @@ export function Lobby() {
                   <RoomCard key={room.id} room={room} onDelete={removeRoom} />
                 ))}
               </div>
-              <button className="ghost" type="button" onClick={() => setHistoryOpen((open) => !open)}>
-                {historyOpen ? 'Hide history' : 'Show history'}
-              </button>
               {historyOpen ? (
                 <div className="history-list">
                   {rooms.filter((room) => room.kind === 'call').length === 0 ? (

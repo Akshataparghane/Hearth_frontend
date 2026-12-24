@@ -297,20 +297,17 @@ export function Room() {
         />
       )}
 
-      {!callOnly ? (
-        <button
-          className="people-toggle"
-          type="button"
-          aria-expanded={peopleOpen}
-          onClick={() => setPeopleOpen((open) => !open)}
-        >
-          {peopleOpen ? 'Hide people' : 'People'}
-        </button>
-      ) : null}
+      <button
+        className="people-toggle"
+        type="button"
+        aria-expanded={peopleOpen}
+        onClick={() => setPeopleOpen((open) => !open)}
+      >
+        {peopleOpen ? 'Hide people' : 'People'}
+      </button>
       <aside className="sidebar">
-        {callOnly ? null : (
         <section className={peopleOpen ? 'seats-panel open' : 'seats-panel'}>
-          <h2>Seats</h2>
+          <h2>{callOnly ? 'On this call' : 'Seats'}</h2>
           <ul className="people-list compact">
             {room.members.map((member) => (
               <li key={member.id} className="person">
@@ -321,7 +318,7 @@ export function Room() {
                     {member.id === user.id ? ' · you' : ''}
                     {member.id === room.hostId ? ' · host' : ''}
                   </strong>
-                  <p>{onlineIds.has(member.id) ? 'In the room' : 'Away'}</p>
+                  <p>{onlineIds.has(member.id) ? (callOnly ? 'In the call' : 'In the room') : 'Away'}</p>
                 </div>
               </li>
             ))}
@@ -342,7 +339,6 @@ export function Room() {
             </form>
           )}
         </section>
-        )}
 
         <section className="chat">
           <h2>Chat</h2>

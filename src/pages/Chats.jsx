@@ -65,6 +65,11 @@ export function Chats() {
   const [actionsFor, setActionsFor] = useState('');
   const [replying, setReplying] = useState(null);
   const [forwarding, setForwarding] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [sharedMedia, setSharedMedia] = useState([]);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [isFriend, setIsFriend] = useState(true);
+  const [previewMedia, setPreviewMedia] = useState(null);
   const logRef = useRef(null);
   const typingTimer = useRef(null);
   const stickBottom = useRef(true);
@@ -85,7 +90,21 @@ export function Chats() {
     setActionsFor('');
     setReplying(null);
     setForwarding(null);
+    setProfileOpen(false);
+    setSharedMedia([]);
+    setPreviewMedia(null);
+    setOnceView(null);
+    setIsFriend(true);
   }, [id]);
+
+  useEffect(() => {
+    if (!onceView) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setOnceView(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onceView]);
 
   useEffect(() => {
     clearUnreadChats();
@@ -410,10 +429,14 @@ export function Chats() {
   }
 
   async function openOnce(message) {
+    if (message.opened) return;
+    setError('');
     try {
       const data = await api(`/api/chats/${id}/messages/${message.id}/open`, { method: 'POST', token });
       setOnceView(data.message);
-      setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, opened: true, media: '' } : item)));
+      if (message.sender?.id !== user.id) {
+        setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, opened: true, media: '' } : item)));
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -425,6 +448,55 @@ export function Chats() {
     try {
       const data = await api(`/api/chats/${id}/call`, { method: 'POST', token });
       armCall({ id: data.ring.id, name: person?.name || 'Friend' });
+      setProfileOpen(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function openProfile() {
+    if (!person || !id) return;
+    setProfileOpen(true);
+    setError('');
+    setMediaBusy(true);
+    try {
+      const [mediaData, friendsData] = await Promise.all([
+        api(`/api/chats/${id}/media`, { token }),
+        api('/api/friends', { token })
+      ]);
+      setSharedMedia(mediaData.items || []);
+      setIsFriend((friendsData.friends || []).some((item) => item.id === person.id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMediaBusy(false);
+    }
+  }
+
+  async function unfollowFromChat() {
+    if (!person) return;
+    const label = shownName(person, user);
+    if (!window.confirm(`Unfollow ${label}? You can add them again later.`)) return;
+    setError('');
+    try {
+      await api(`/api/friends/${person.id}`, { method: 'DELETE', token });
+      setIsFriend(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function blockFromChat() {
+    if (!person) return;
+    const label = shownName(person, user);
+    if (!window.confirm(`Block ${label}? They will be removed from your friends.`)) return;
+    setError('');
+    try {
+      await api(`/api/friends/${person.id}/block`, { method: 'POST', token });
+      setProfileOpen(false);
+      setIsFriend(false);
+      navigate('/chats');
+      await loadList();
     } catch (err) {
       setError(err.message);
     }
@@ -528,7 +600,7 @@ export function Chats() {
                 Chats
               </Link>
               {person ? (
-                <div className="thread-person">
+                <button className="thread-person profile-open" type="button" onClick={openProfile}>
                   <Avatar
                     name={shownName(person, user)}
                     color={person.color}
@@ -539,7 +611,7 @@ export function Chats() {
                     <strong>{shownName(person, user)}</strong>
                     {typing[id] ? <p>typing</p> : null}
                   </div>
-                </div>
+                </button>
               ) : (
                 <strong>Chat</strong>
               )}
@@ -606,11 +678,26 @@ export function Chats() {
                       <span>{message.reply.text}</span>
                     </span>
                   ) : null}
-                  {message.viewOnce && message.sender?.id !== user.id ? (
-                    message.opened ? <span>Opened</span> : <button type="button" className="view-once" onClick={() => openOnce(message)}>View once</button>
+                  {message.viewOnce ? (
+                    message.opened ? (
+                      <div className="view-once-card opened">
+                        <span className="once-badge" aria-hidden="true">1</span>
+                        <span className="once-copy">
+                          <strong>Photo</strong>
+                          <span>Opened</span>
+                        </span>
+                      </div>
+                    ) : (
+                      <button type="button" className="view-once-card" onClick={() => openOnce(message)}>
+                        <span className="once-badge" aria-hidden="true">1</span>
+                        <span className="once-copy">
+                          <strong>Photo</strong>
+                          <span>{message.sender?.id === user.id ? 'View once · Tap to preview' : 'Tap to view once'}</span>
+                        </span>
+                      </button>
+                    )
                   ) : null}
-                  {message.kind === 'image' && message.media && !(message.viewOnce && message.sender?.id !== user.id) ? <img src={mediaUrl(message.media)} alt="" /> : null}
-                  {message.viewOnce && message.sender?.id === user.id ? <span className="once-note">{message.opened ? 'Opened' : 'View once'}</span> : null}
+                  {message.kind === 'image' && message.media && !message.viewOnce ? <img src={mediaUrl(message.media)} alt="" /> : null}
                   {message.kind === 'video' ? <video src={mediaUrl(message.media)} controls playsInline /> : null}
                   {message.kind === 'sticker' ? <Sticker id={message.media} /> : null}
                   {message.kind === 'text' || !message.kind ? message.text : null}
@@ -656,7 +743,7 @@ export function Chats() {
                 <button type="button" onClick={() => setReplying(null)} aria-label="Cancel reply">×</button>
               </div>
             ) : null}
-            <form className="composer thread-compose" onSubmit={send} onPaste={onPaste}>
+            <form className="composer thread-compose" onSubmit={send} onPaste={onPaste} autoComplete="off">
               <label className="icon-button ghost tiny" aria-label="Add a photo or video">
                 <Icon name="plus" size={18} />
                 <input type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime" onChange={sendFile} />
@@ -665,6 +752,13 @@ export function Chats() {
                 <Sticker id="s02" small />
               </button>
               <input
+                type="text"
+                name="hearth_dm"
+                inputMode="text"
+                autoComplete="off"
+                data-form-type="other"
+                data-1p-ignore="true"
+                data-lpignore="true"
                 value={draft}
                 onChange={(event) => onDraft(event.target.value)}
                 placeholder="Message"
@@ -678,6 +772,81 @@ export function Chats() {
             </form>
           </>
         )}
+        {profileOpen && person ? (
+          <div className="story-pop" role="dialog" aria-label="Contact profile" onClick={() => setProfileOpen(false)}>
+            <div className="story-sheet contact-card" onClick={(event) => event.stopPropagation()}>
+              <div className="contact-hero">
+                <Avatar
+                  name={shownName(person, user)}
+                  color={person.color}
+                  avatar={person.avatar}
+                  size="lg"
+                  status={presenceOf(person.id, person.online)}
+                />
+                <div>
+                  <h2>{shownName(person, user)}</h2>
+                  <p className="hint">{presenceOf(person.id, person.online) === 'online' ? 'Online' : 'Offline'}</p>
+                </div>
+              </div>
+              <div className="contact-actions">
+                <button className="primary" type="button" onClick={startCall}>
+                  <Icon name="camera" size={16} />
+                  Call
+                </button>
+                {isFriend ? (
+                  <button className="ghost" type="button" onClick={unfollowFromChat}>
+                    Unfollow
+                  </button>
+                ) : (
+                  <p className="hint">Not following</p>
+                )}
+                <button className="danger" type="button" onClick={blockFromChat}>
+                  Block
+                </button>
+              </div>
+              <div className="contact-media">
+                <h3>Photos &amp; videos</h3>
+                {mediaBusy ? <p className="hint">Loading…</p> : null}
+                {!mediaBusy && sharedMedia.length === 0 ? <p className="hint">No photos or videos yet.</p> : null}
+                <div className="contact-grid">
+                  {sharedMedia.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="contact-thumb"
+                      onClick={() => setPreviewMedia(item)}
+                      aria-label={item.kind === 'video' ? 'Open video' : 'Open photo'}
+                    >
+                      {item.kind === 'video' ? (
+                        <video src={mediaUrl(item.media)} muted playsInline preload="metadata" />
+                      ) : (
+                        <img src={mediaUrl(item.media)} alt="" />
+                      )}
+                      {item.kind === 'video' ? <span className="contact-play">Video</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button className="ghost" type="button" onClick={() => setProfileOpen(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {previewMedia ? (
+          <div className="story-pop" role="dialog" aria-label="Shared media" onClick={() => setPreviewMedia(null)}>
+            <div className="story-sheet contact-preview" onClick={(event) => event.stopPropagation()}>
+              {previewMedia.kind === 'video' ? (
+                <video src={mediaUrl(previewMedia.media)} controls playsInline autoPlay />
+              ) : (
+                <img src={mediaUrl(previewMedia.media)} alt="" />
+              )}
+              <button className="primary" type="button" onClick={() => setPreviewMedia(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        ) : null}
         {forwarding ? (
           <div className="story-pop" role="dialog" aria-label="Forward message">
             <div className="story-sheet">
@@ -706,12 +875,24 @@ export function Chats() {
           </div>
         ) : null}
         {onceView?.media ? (
-          <div className="story-pop" role="dialog" aria-label="View once">
-            <div className="story-sheet">
-              <img src={mediaUrl(onceView.media)} alt="" />
-              <button className="primary" type="button" onClick={() => setOnceView(null)}>Close</button>
-              <p className="hint">This photo closes after you leave it.</p>
+          <div className="once-viewer" role="dialog" aria-label="View once photo" onClick={() => setOnceView(null)}>
+            <div className="once-viewer-top" onClick={(event) => event.stopPropagation()}>
+              <span className="once-viewer-title">
+                <span className="once-badge" aria-hidden="true">1</span>
+                View once photo
+              </span>
+              <button className="once-viewer-close" type="button" onClick={() => setOnceView(null)} aria-label="Close">
+                ×
+              </button>
             </div>
+            <img
+              src={mediaUrl(onceView.media)}
+              alt=""
+              draggable={false}
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.preventDefault()}
+            />
+            <p className="once-viewer-hint">Tap anywhere or close to dismiss. This photo disappears after viewing.</p>
           </div>
         ) : null}
         {error ? <p className="form-error thread-error">{error}</p> : null}
